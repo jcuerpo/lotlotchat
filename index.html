@@ -8,41 +8,50 @@
   :root{--bg:#f2f4f8;--card:#fff;--text:#182033;--muted:#6b7389;--accent:#4f46e5;--line:#dde1ea}
   @media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#1a1f31;--text:#eceefa;--muted:#99a0b8;--accent:#6d66f5;--line:#2c3248}}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
-  #app{max-width:640px;height:100vh;height:100dvh;margin:auto;display:flex;flex-direction:column}
-  header,form{background:var(--card);border-color:var(--line);border-style:solid;border-width:0}
-  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom-width:1px}
   h1{font-size:18px;margin:0;white-space:nowrap}
-  #rename{background:var(--bg);color:var(--text);border:1px solid var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
-  .msg.gone{font-style:italic;opacity:.7}
-  .actions{display:flex;gap:6px;margin-top:6px}
-  .actions[hidden]{display:none}
-  .actions button{font-size:13px;padding:4px 10px;background:var(--bg);color:var(--text)}
   button{font:inherit;border:0;border-radius:20px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer}
   button:disabled{opacity:.5}
-  #list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
-  .msg{align-self:flex-start;max-width:80%;background:var(--card);border-radius:16px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
-  .msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
-  .meta{font-size:12px;opacity:.7}
-  .msg img{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:4px}
-  #status{font-size:13px;color:var(--muted);text-align:center;min-height:20px;padding:0 16px}
-  form{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top-width:1px}
-  input[type=text]{flex:1;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
-  #photo{background:var(--bg);border:1px solid var(--line)}
-  [hidden]{display:none!important}
-  .top{display:flex;gap:6px}
-  #leave{background:var(--bg);border:1px solid var(--line)}
-  #home{position:fixed;inset:0;z-index:1;background:var(--bg);overflow-y:auto;display:flex;padding:16px}
-  #home .card{margin:auto;width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
-  #home form{flex-direction:column;padding:0;border:0;background:none}
-  #home select,#home input{flex:none;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
-  #home .plain{background:none;color:var(--accent)}
-  #homeError{color:#e5484d;font-size:14px;margin:0}
-  .badge{display:inline-block;background:#f5b301;color:#1d1600;border-radius:8px;padding:0 6px;margin-left:4px;font-weight:700}
+  input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px;min-width:0}
+
+  #app{max-width:860px;height:100vh;height:100dvh;margin:auto;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
   .title{min-width:0;overflow:hidden}
   #groupTitle{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #groupForm{border-top:1px solid var(--line)!important;padding-top:12px!important;border-width:1px 0 0!important;border-style:solid!important}
-  #homeNote{font-size:14px;color:var(--muted);margin:0}
+  .top{display:flex;gap:6px;flex-shrink:0}
+  .top button{background:var(--bg);color:var(--text);border:1px solid var(--line);font-size:14px;padding:6px 10px;white-space:nowrap}
+  #rename{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+
+  #body{flex:1;display:flex;min-height:0}
+  #side{width:92px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line)}
+  @media (min-width:600px){#side{width:190px}}
+  #groupList{display:flex;flex-direction:column;gap:4px}
+  #side button{width:100%;text-align:left;font-size:14px;border-radius:10px;padding:8px;background:none;color:var(--text);overflow-wrap:anywhere}
+  #side button.active{background:var(--accent);color:#fff}
+  #side #newGroupButton{border:1px dashed var(--line);color:var(--accent);text-align:center}
+  #chat{flex:1;min-width:0;display:flex;flex-direction:column}
+  #list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .msg{align-self:flex-start;max-width:88%;background:var(--card);border-radius:16px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
+  .msg.gone{font-style:italic;opacity:.7}
+  .msg img{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-top:4px}
+  .meta{font-size:12px;opacity:.75}
+  .badge{display:inline-block;background:#f5b301;color:#1d1600;border-radius:8px;padding:0 6px;margin-left:4px;font-weight:700}
+  .actions{display:flex;gap:6px;margin-top:6px}
+  .actions button{font-size:13px;padding:4px 10px;background:var(--bg);color:var(--text)}
+  #status{font-size:13px;color:var(--muted);text-align:center;min-height:20px;padding:0 12px}
+  #form{display:flex;gap:6px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  #form input[type=text]{flex:1}
+  #photo{background:var(--bg);border:1px solid var(--line);padding:8px 10px}
+
+  #home{position:fixed;inset:0;z-index:1;background:var(--bg);overflow-y:auto;display:flex;padding:16px}
+  .card{margin:auto;width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
+  .card form{display:flex;flex-direction:column;gap:12px}
+  .plain{background:none;color:var(--accent)}
+  .error{color:#e5484d;font-size:14px;margin:0}
+  dialog{border:0;padding:0;background:none;color:inherit;width:min(340px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -51,15 +60,9 @@
     <h1>Lotlot Chat</h1>
     <form id="guestForm">
       <input id="guestName" maxlength="30" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
-      <select id="group" aria-label="Group" required></select>
+      <select id="group" aria-label="Group"></select>
       <input id="groupPassword" type="password" placeholder="Group password" aria-label="Group password" autocomplete="off">
       <button id="enter">Enter as Guest</button>
-    </form>
-    <form id="groupForm" hidden>
-      <b>Create group or change password</b>
-      <input id="newGroup" maxlength="40" placeholder="Group name" aria-label="New group name" autocomplete="off" required>
-      <input id="newPassword" type="text" minlength="4" placeholder="Group password" aria-label="New group password" autocomplete="off" required>
-      <button id="save">Save group</button>
     </form>
     <button id="showAdmin" class="plain" type="button">Admin login</button>
     <form id="adminForm" hidden>
@@ -67,21 +70,44 @@
       <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
       <button id="login">Log in</button>
     </form>
-    <button id="logout" class="plain" type="button" hidden>Log out of admin</button>
-    <p id="homeNote" role="status"></p>
-    <p id="homeError" role="alert"></p>
+    <p id="homeError" class="error" role="alert"></p>
   </div>
 </div>
+
+<dialog id="groupDialog">
+  <div class="card">
+    <b>New group or new password</b>
+    <form id="groupForm">
+      <input id="newGroup" maxlength="40" placeholder="Group name" aria-label="Group name" autocomplete="off" required>
+      <input id="newPassword" minlength="4" placeholder="Group password" aria-label="Group password" autocomplete="off" required>
+      <button id="save">Save group</button>
+    </form>
+    <button id="cancel" class="plain" type="button">Cancel</button>
+    <p id="groupError" class="error" role="alert"></p>
+  </div>
+</dialog>
+
 <div id="app">
-  <header><div class="title"><h1>Lotlot Chat</h1><div id="groupTitle"></div></div><div class="top"><button id="rename" type="button" hidden></button> <button id="leave" type="button" aria-label="Home">🏠</button></div></header>
-  <div id="list"></div>
-  <div id="status" role="status">Connecting…</div>
-  <form id="form">
-    <button id="photo" type="button" aria-label="Send a picture">📷</button>
-    <input id="file" type="file" accept="image/*" hidden>
-    <input id="text" type="text" maxlength="1000" placeholder="Message" autocomplete="off">
-    <button id="send">Send</button>
-  </form>
+  <header>
+    <div class="title"><h1>Lotlot Chat</h1><div id="groupTitle"></div></div>
+    <div class="top"><button id="rename" type="button" hidden></button><button id="logout" type="button" hidden>Log out</button></div>
+  </header>
+  <div id="body">
+    <nav id="side" aria-label="Groups">
+      <div id="groupList"></div>
+      <button id="newGroupButton" type="button" hidden>+ Group</button>
+    </nav>
+    <div id="chat">
+      <div id="list"></div>
+      <div id="status" role="status">Connecting…</div>
+      <form id="form">
+        <button id="photo" type="button" aria-label="Send a picture">📷</button>
+        <input id="file" type="file" accept="image/*" hidden>
+        <input id="text" type="text" maxlength="1000" placeholder="Message" aria-label="Message" autocomplete="off">
+        <button id="send">Send</button>
+      </form>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -89,58 +115,52 @@
 <script>
 const $ = id => document.getElementById(id);
 const setStatus = t => $('status').textContent = t;
+const read = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const time = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-// Home screen: resolves with the chosen name and whether this is the admin
+async function call(db, fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+
+// Home screen: resolves once someone is in, as a guest or as the admin
 async function home(db) {
-  const error = t => $('homeError').textContent = t;
-  let saved = '';
-  try { saved = localStorage.getItem('chatName') || ''; } catch {}
-  $('guestName').value = saved;
-
-  let admin = false;
   const { data } = await db.auth.getSession();
-  if (data.session) admin = (await db.rpc('is_admin')).data === true;
-
-  async function loadGroups(selected) {
-    const { data, error: failed } = await db.rpc('list_groups');
-    if (failed) return error('Could not load groups: ' + failed.message);
-    const first = new Option(data.length ? 'Choose a group' : 'No groups yet', '');
-    $('group').replaceChildren(first, ...data.map(g => new Option(g.name, g.id)));
-    if (data.some(g => String(g.id) === String(selected))) $('group').value = selected;
+  if (data.session) {
+    if ((await db.rpc('is_admin')).data === true) return { admin: true };
+    await db.auth.signOut();
   }
-  let lastGroup = '';
-  try { lastGroup = localStorage.getItem('chatGroup') || ''; } catch {}
-  await loadGroups(lastGroup);
-
-  const showMode = () => {
-    $('groupPassword').hidden = admin;
-    $('groupForm').hidden = !admin;
-    $('enter').textContent = admin ? 'Enter as Admin' : 'Enter as Guest';
-    $('logout').hidden = !admin;
-    $('showAdmin').hidden = admin;
-    if (admin) $('adminForm').hidden = true;
-  };
-  showMode();
+  const error = t => $('homeError').textContent = t;
+  $('guestName').value = read('chatName');
   $('home').hidden = false;
 
+  try {
+    const groups = await call(db, 'list_groups');
+    $('group').replaceChildren(new Option(groups.length ? 'Choose a group' : 'No groups yet', ''),
+      ...groups.map(g => new Option(g.name, g.id)));
+    if (groups.some(g => String(g.id) === read('chatGroup'))) $('group').value = read('chatGroup');
+  } catch (err) { error('Could not load groups: ' + err.message); }
+
   return new Promise(resolve => {
-    const enter = async () => {
+    const done = session => { $('home').hidden = true; resolve(session); };
+
+    $('guestForm').onsubmit = async e => {
+      e.preventDefault();
       error('');
       const group = Number($('group').value);
-      const password = admin ? '' : $('groupPassword').value;
+      const password = $('groupPassword').value;
       if (!group) return error('Choose a group first.');
       $('enter').disabled = true;
       const check = await db.rpc('get_messages', { p_group: group, p_password: password, p_since: new Date().toISOString() });
       $('enter').disabled = false;
       if (check.error) return error(check.error.message);
-      const groupName = $('group').selectedOptions[0].text;
-      try { localStorage.setItem('chatGroup', group); } catch {}
-      const name = $('guestName').value.trim().slice(0, 30) || (admin ? 'Owner' : 'Guest' + Math.floor(Math.random() * 1000));
-      try { localStorage.setItem('chatName', name); } catch {}
-      $('home').hidden = true;
-      resolve({ name, admin, group, password, groupName });
+      const name = $('guestName').value.trim().slice(0, 30) || 'Guest' + Math.floor(Math.random() * 1000);
+      write('chatName', name);
+      done({ admin: false, name, group, password });
     };
-    $('guestForm').onsubmit = e => { e.preventDefault(); enter(); };
+
     $('showAdmin').onclick = () => $('adminForm').hidden = !$('adminForm').hidden;
     $('adminForm').onsubmit = async e => {
       e.preventDefault();
@@ -154,28 +174,8 @@ async function home(db) {
         await db.auth.signOut();
         return error(check.error ? check.error.message : 'This account is not an admin.');
       }
-      admin = true;
       $('password').value = '';
-      showMode();
-    };
-    $('groupForm').onsubmit = async e => {
-      e.preventDefault();
-      error('');
-      $('homeNote').textContent = '';
-      const name = $('newGroup').value.trim();
-      $('save').disabled = true;
-      const res = await db.rpc('save_group', { p_name: name, p_password: $('newPassword').value });
-      $('save').disabled = false;
-      if (res.error) return error(res.error.message);
-      await loadGroups(res.data);
-      $('groupForm').reset();
-      $('homeNote').textContent = 'Saved group "' + name + '".';
-    };
-    $('logout').onclick = async () => {
-      await db.auth.signOut();
-      admin = false;
-      $('homeNote').textContent = '';
-      showMode();
+      done({ admin: true });
     };
   });
 }
@@ -189,41 +189,30 @@ async function start() {
   const bucket = db.storage.from('chat-images');
   const session = await home(db);
   const admin = session.admin;
-  let me = session.name;
-  const { group, password } = session;
-  $('groupTitle').textContent = session.groupName;
-  const renameButton = $('rename');
-  const showName = () => renameButton.textContent = '✏️ ' + me;
-  showName();
-  renameButton.hidden = false;
-  renameButton.onclick = () => {
-    const n = (prompt('New name:', me) || '').trim().slice(0, 30);
-    if (!n) return;
-    me = n;
-    try { localStorage.setItem('chatName', n); } catch {}
-    showName();
-  };
-  const shown = new Map(); // id -> message on screen
-  let key = '', myIds = new Set();
-  try {
-    key = localStorage.getItem('chatKey') || '';
-    myIds = new Set(JSON.parse(localStorage.getItem('chatMine') || '[]'));
-  } catch {}
-  if (!key) {
-    key = crypto.randomUUID();
-    try { localStorage.setItem('chatKey', key); } catch {}
-  }
-  const time = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const nameKey = admin ? 'chatAdminName' : 'chatName';
+  let me = admin ? read(nameKey) || 'Admin' : session.name;
+
+  let key = read('chatKey'), myIds = new Set();
+  try { myIds = new Set(JSON.parse(read('chatMine') || '[]')); } catch {}
+  if (!key) { key = crypto.randomUUID(); write('chatKey', key); }
+
   const list = $('list');
+  const unlocked = new Map(); // group id -> password entered on this visit
+  if (!admin) unlocked.set(session.group, session.password);
+  let groups = [];
+  let view = null; // the group on screen
 
   function show(m) {
-    const old = shown.get(m.id);
+    if (!view || m.group_id !== view.id) return;
+    const old = view.shown.get(m.id);
     const stamp = x => Date.parse(x.deleted_at || x.edited_at || x.created_at);
-    if (old && stamp(m) <= stamp(old.m)) return; // nothing newer
-    shown.set(m.id, { m });
+    if (old && stamp(m) <= stamp(old)) return; // nothing newer
+    view.shown.set(m.id, m);
+
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
-    const mine = myIds.has(m.id) || m.name === me;
+    const mine = myIds.has(m.id);
     const stick = () => { if (nearBottom || (!old && mine)) list.scrollTop = list.scrollHeight; };
+    const password = view.password;
 
     const box = document.createElement('div');
     box.className = 'msg' + (mine ? ' mine' : '') + (m.deleted_at ? ' gone' : '');
@@ -254,7 +243,7 @@ async function start() {
     if (m.deleted_at) box.append(document.createTextNode('🚫 Deleted by ' + m.deleted_by + ' · ' + time(m.deleted_at)));
 
     // Tap a message to show Edit / Delete. The admin can delete anyone's.
-    const canEdit = myIds.has(m.id) && (!m.is_admin || admin);
+    const canEdit = mine && (!m.is_admin || admin);
     if ((canEdit || admin) && !m.deleted_at) {
       const actions = document.createElement('div');
       actions.className = 'actions';
@@ -271,16 +260,13 @@ async function start() {
       };
       if (canEdit && !m.image_path) add('Edit', async () => {
         const body = (prompt('Edit message:', m.body) || '').trim().slice(0, 1000);
-        if (body && body !== m.body) show(await call('edit_message', { p_id: m.id, p_body: body, p_key: key, p_password: password }));
+        if (body && body !== m.body) show(await call(db, 'edit_message', { p_id: m.id, p_body: body, p_key: key, p_password: password }));
       });
       add('Delete', async () => {
-        if (confirm('Delete this message?')) show(await call('delete_message', { p_id: m.id, p_name: me, p_key: key, p_password: password }));
+        if (confirm('Delete this message?')) show(await call(db, 'delete_message', { p_id: m.id, p_name: me, p_key: key, p_password: password }));
       });
       box.append(actions);
-      box.onclick = e => {
-        if (e.target.closest('a')) return;
-        actions.hidden = !actions.hidden;
-      };
+      box.onclick = e => { if (!e.target.closest('a')) actions.hidden = !actions.hidden; };
     }
 
     const current = list.querySelector('[data-id="' + m.id + '"]');
@@ -289,45 +275,74 @@ async function start() {
     stick();
   }
 
-  // Ask for new, edited and deleted messages every few seconds
-  let newest = 0;
+  // Ask for new, edited and deleted messages in the group on screen
   async function load() {
-    const since = new Date(Math.max(0, newest - 15000)).toISOString(); // small overlap so nothing is missed
-    const { data, error } = await db.rpc('get_messages', { p_group: group, p_password: password, p_since: since });
+    const v = view;
+    if (!v) return;
+    const since = new Date(Math.max(0, v.newest - 15000)).toISOString(); // small overlap so nothing is missed
+    const { data, error } = await db.rpc('get_messages', { p_group: v.id, p_password: v.password, p_since: since });
+    if (v !== view) return; // switched groups while waiting
     if (error) return setStatus('Could not load messages: ' + error.message);
     for (const m of data.reverse()) {
-      newest = Math.max(newest, ...[m.created_at, m.edited_at, m.deleted_at].map(t => Date.parse(t) || 0));
+      v.newest = Math.max(v.newest, ...[m.created_at, m.edited_at, m.deleted_at].map(t => Date.parse(t) || 0));
       show(m);
     }
-    if ($('status').textContent.startsWith('Could not load') || $('status').textContent === 'Connecting…') setStatus('');
-  }
-  async function poll() {
-    if (!document.hidden) await load().catch(() => setStatus('Could not load messages: no connection'));
-    setTimeout(poll, 2500);
-  }
-  poll();
-
-  async function call(fn, args) {
-    const { data, error } = await db.rpc(fn, args);
-    if (error) throw error;
-    return data;
+    if (/^(Could not load|Connecting|Loading)/.test($('status').textContent)) setStatus('');
   }
 
-  async function post(body, image_path) {
-    const m = await call('send_message', { p_name: me, p_body: body, p_image: image_path, p_key: key, p_group: group, p_password: password });
+  function drawGroups() {
+    $('groupList').replaceChildren(...groups.map(g => {
+      const b = document.createElement('button');
+      const active = view && view.id === g.id;
+      b.type = 'button';
+      b.className = active ? 'active' : '';
+      b.textContent = (admin || unlocked.has(g.id) ? '# ' : '🔒 ') + g.name;
+      b.onclick = () => openGroup(g);
+      return b;
+    }));
+    const current = view && groups.find(g => g.id === view.id);
+    $('groupTitle').textContent = current ? current.name : '';
+  }
+
+  async function openGroup(g) {
+    if (view && view.id === g.id) return;
+    let password = admin ? '' : unlocked.get(g.id);
+    if (password === undefined) {
+      password = prompt('Password for ' + g.name + ':');
+      if (password === null) return;
+      const check = await db.rpc('get_messages', { p_group: g.id, p_password: password, p_since: new Date().toISOString() });
+      if (check.error) return setStatus(check.error.message);
+      unlocked.set(g.id, password);
+    }
+    view = { id: g.id, password, shown: new Map(), newest: 0 };
+    write('chatGroup', g.id);
+    list.replaceChildren();
+    $('text').value = '';
+    $('form').hidden = false;
+    setStatus('Loading…');
+    drawGroups();
+    await load();
+  }
+
+  async function refreshGroups() {
+    groups = await call(db, 'list_groups');
+    drawGroups();
+  }
+
+  async function post(v, body, image_path) {
+    const m = await call(db, 'send_message', { p_name: me, p_body: body, p_image: image_path, p_key: key, p_group: v.id, p_password: v.password });
     myIds.add(m.id);
-    try { localStorage.setItem('chatMine', JSON.stringify([...myIds].slice(-500))); } catch {}
-    // the live update may have drawn it before we knew it was ours
-    shown.delete(m.id);
+    write('chatMine', JSON.stringify([...myIds].slice(-500)));
+    if (v === view) view.shown.delete(m.id); // redraw now that we know it is ours
     show(m);
   }
 
   $('form').onsubmit = async e => {
     e.preventDefault();
-    const body = $('text').value.trim();
-    if (!body) return;
+    const v = view, body = $('text').value.trim();
+    if (!v || !body) return;
     $('send').disabled = true;
-    try { await post(body, null); $('text').value = ''; setStatus(''); }
+    try { await post(v, body, null); if (v === view) $('text').value = ''; setStatus(''); }
     catch (err) { setStatus('Not sent: ' + err.message); }
     $('send').disabled = false;
     $('text').focus();
@@ -350,11 +365,12 @@ async function start() {
     return { blob, ext: 'jpg' };
   }
 
-  $('photo').onclick = () => $('file').click();
+  let pictureFor = null;
+  $('photo').onclick = () => { pictureFor = view; $('file').click(); };
   $('file').onchange = async () => {
-    const file = $('file').files[0];
+    const file = $('file').files[0], v = pictureFor || view;
     $('file').value = '';
-    if (!file) return;
+    if (!file || !v) return;
     $('photo').disabled = true;
     setStatus('Uploading picture…');
     try {
@@ -363,14 +379,71 @@ async function start() {
       const path = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
       const { error } = await bucket.upload(path, blob, { contentType: blob.type });
       if (error) throw error;
-      await post('', path);
+      await post(v, '', path);
       setStatus('');
     } catch (err) { setStatus('Upload failed: ' + err.message); }
     $('photo').disabled = false;
   };
+
+  const showName = () => $('rename').textContent = '✏️ ' + me;
+  showName();
+  $('rename').hidden = $('logout').hidden = false;
+  $('rename').onclick = () => {
+    const n = (prompt('New name:', me) || '').trim().slice(0, 30);
+    if (!n) return;
+    me = n;
+    write(nameKey, n);
+    showName();
+  };
+  $('logout').onclick = async () => {
+    if (admin) await db.auth.signOut();
+    location.reload();
+  };
+
+  if (admin) {
+    $('newGroupButton').hidden = false;
+    $('newGroupButton').onclick = () => {
+      $('groupForm').reset();
+      $('groupError').textContent = '';
+      $('groupDialog').showModal();
+    };
+    $('cancel').onclick = () => $('groupDialog').close();
+    $('groupForm').onsubmit = async e => {
+      e.preventDefault();
+      $('save').disabled = true;
+      try {
+        const id = await call(db, 'save_group', { p_name: $('newGroup').value.trim(), p_password: $('newPassword').value });
+        $('groupDialog').close();
+        await refreshGroups();
+        const g = groups.find(x => x.id === id);
+        if (g) await openGroup(g);
+      } catch (err) { $('groupError').textContent = err.message; }
+      $('save').disabled = false;
+    };
+  }
+
+  $('form').hidden = true;
+  try {
+    await refreshGroups();
+    const wanted = admin ? Number(read('chatGroup')) : session.group;
+    const first = groups.find(g => g.id === wanted) || (admin ? groups[0] : null);
+    if (first) await openGroup(first);
+    else setStatus(admin ? 'Tap + Group to create your first group.' : 'Choose a group on the left.');
+  } catch (err) { setStatus('Could not load groups: ' + err.message); }
+
+  let ticks = 0;
+  async function poll() {
+    if (!document.hidden) {
+      try {
+        await load();
+        if (++ticks % 8 === 0) await refreshGroups(); // pick up new groups
+      } catch { setStatus('Could not load messages: no connection'); }
+    }
+    setTimeout(poll, 2500);
+  }
+  poll();
 }
 
-$('leave').onclick = () => location.reload();
 start();
 </script>
 </body>
