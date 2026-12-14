@@ -35,10 +35,14 @@
   #home{position:fixed;inset:0;z-index:1;background:var(--bg);overflow-y:auto;display:flex;padding:16px}
   #home .card{margin:auto;width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
   #home form{flex-direction:column;padding:0;border:0;background:none}
-  #home input{flex:none;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
+  #home select,#home input{flex:none;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
   #home .plain{background:none;color:var(--accent)}
   #homeError{color:#e5484d;font-size:14px;margin:0}
   .badge{display:inline-block;background:#f5b301;color:#1d1600;border-radius:8px;padding:0 6px;margin-left:4px;font-weight:700}
+  .title{min-width:0;overflow:hidden}
+  #groupTitle{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #groupForm{border-top:1px solid var(--line)!important;padding-top:12px!important;border-width:1px 0 0!important;border-style:solid!important}
+  #homeNote{font-size:14px;color:var(--muted);margin:0}
 </style>
 </head>
 <body>
@@ -47,7 +51,15 @@
     <h1>Lotlot Chat</h1>
     <form id="guestForm">
       <input id="guestName" maxlength="30" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+      <select id="group" aria-label="Group" required></select>
+      <input id="groupPassword" type="password" placeholder="Group password" aria-label="Group password" autocomplete="off">
       <button id="enter">Enter as Guest</button>
+    </form>
+    <form id="groupForm" hidden>
+      <b>Create group or change password</b>
+      <input id="newGroup" maxlength="40" placeholder="Group name" aria-label="New group name" autocomplete="off" required>
+      <input id="newPassword" type="text" minlength="4" placeholder="Group password" aria-label="New group password" autocomplete="off" required>
+      <button id="save">Save group</button>
     </form>
     <button id="showAdmin" class="plain" type="button">Admin login</button>
     <form id="adminForm" hidden>
@@ -56,11 +68,12 @@
       <button id="login">Log in</button>
     </form>
     <button id="logout" class="plain" type="button" hidden>Log out of admin</button>
+    <p id="homeNote" role="status"></p>
     <p id="homeError" role="alert"></p>
   </div>
 </div>
 <div id="app">
-  <header><h1>Lotlot Chat</h1><div class="top"><button id="rename" type="button" hidden></button> <button id="leave" type="button" aria-label="Home">🏠</button></div></header>
+  <header><div class="title"><h1>Lotlot Chat</h1><div id="groupTitle"></div></div><div class="top"><button id="rename" type="button" hidden></button> <button id="leave" type="button" aria-label="Home">🏠</button></div></header>
   <div id="list"></div>
   <div id="status" role="status">Connecting…</div>
   <form id="form">
@@ -88,7 +101,20 @@ async function home(db) {
   const { data } = await db.auth.getSession();
   if (data.session) admin = (await db.rpc('is_admin')).data === true;
 
+  async function loadGroups(selected) {
+    const { data, error: failed } = await db.rpc('list_groups');
+    if (failed) return error('Could not load groups: ' + failed.message);
+    const first = new Option(data.length ? 'Choose a group' : 'No groups yet', '');
+    $('group').replaceChildren(first, ...data.map(g => new Option(g.name, g.id)));
+    if (data.some(g => String(g.id) === String(selected))) $('group').value = selected;
+  }
+  let lastGroup = '';
+  try { lastGroup = localStorage.getItem('chatGroup') || ''; } catch {}
+  await loadGroups(lastGroup);
+
   const showMode = () => {
+    $('groupPassword').hidden = admin;
+    $('groupForm').hidden = !admin;
     $('enter').textContent = admin ? 'Enter as Admin' : 'Enter as Guest';
     $('logout').hidden = !admin;
     $('showAdmin').hidden = admin;
@@ -98,11 +124,21 @@ async function home(db) {
   $('home').hidden = false;
 
   return new Promise(resolve => {
-    const enter = () => {
+    const enter = async () => {
+      error('');
+      const group = Number($('group').value);
+      const password = admin ? '' : $('groupPassword').value;
+      if (!group) return error('Choose a group first.');
+      $('enter').disabled = true;
+      const check = await db.rpc('get_messages', { p_group: group, p_password: password, p_since: new Date().toISOString() });
+      $('enter').disabled = false;
+      if (check.error) return error(check.error.message);
+      const groupName = $('group').selectedOptions[0].text;
+      try { localStorage.setItem('chatGroup', group); } catch {}
       const name = $('guestName').value.trim().slice(0, 30) || (admin ? 'Owner' : 'Guest' + Math.floor(Math.random() * 1000));
       try { localStorage.setItem('chatName', name); } catch {}
       $('home').hidden = true;
-      resolve({ name, admin });
+      resolve({ name, admin, group, password, groupName });
     };
     $('guestForm').onsubmit = e => { e.preventDefault(); enter(); };
     $('showAdmin').onclick = () => $('adminForm').hidden = !$('adminForm').hidden;
@@ -121,11 +157,24 @@ async function home(db) {
       admin = true;
       $('password').value = '';
       showMode();
-      enter();
+    };
+    $('groupForm').onsubmit = async e => {
+      e.preventDefault();
+      error('');
+      $('homeNote').textContent = '';
+      const name = $('newGroup').value.trim();
+      $('save').disabled = true;
+      const res = await db.rpc('save_group', { p_name: name, p_password: $('newPassword').value });
+      $('save').disabled = false;
+      if (res.error) return error(res.error.message);
+      await loadGroups(res.data);
+      $('groupForm').reset();
+      $('homeNote').textContent = 'Saved group "' + name + '".';
     };
     $('logout').onclick = async () => {
       await db.auth.signOut();
       admin = false;
+      $('homeNote').textContent = '';
       showMode();
     };
   });
@@ -141,6 +190,8 @@ async function start() {
   const session = await home(db);
   const admin = session.admin;
   let me = session.name;
+  const { group, password } = session;
+  $('groupTitle').textContent = session.groupName;
   const renameButton = $('rename');
   const showName = () => renameButton.textContent = '✏️ ' + me;
   showName();
@@ -220,10 +271,10 @@ async function start() {
       };
       if (canEdit && !m.image_path) add('Edit', async () => {
         const body = (prompt('Edit message:', m.body) || '').trim().slice(0, 1000);
-        if (body && body !== m.body) show(await call('edit_message', { p_id: m.id, p_body: body, p_key: key }));
+        if (body && body !== m.body) show(await call('edit_message', { p_id: m.id, p_body: body, p_key: key, p_password: password }));
       });
       add('Delete', async () => {
-        if (confirm('Delete this message?')) show(await call('delete_message', { p_id: m.id, p_name: me, p_key: key }));
+        if (confirm('Delete this message?')) show(await call('delete_message', { p_id: m.id, p_name: me, p_key: key, p_password: password }));
       });
       box.append(actions);
       box.onclick = e => {
@@ -238,22 +289,23 @@ async function start() {
     stick();
   }
 
-  // Load recent history (also catches up after a dropped connection)
+  // Ask for new, edited and deleted messages every few seconds
+  let newest = 0;
   async function load() {
-    const { data, error } = await db.from('messages').select('*').order('id', { ascending: false }).limit(100);
+    const since = new Date(Math.max(0, newest - 15000)).toISOString(); // small overlap so nothing is missed
+    const { data, error } = await db.rpc('get_messages', { p_group: group, p_password: password, p_since: since });
     if (error) return setStatus('Could not load messages: ' + error.message);
-    data.reverse().forEach(show);
-    setStatus('');
+    for (const m of data.reverse()) {
+      newest = Math.max(newest, ...[m.created_at, m.edited_at, m.deleted_at].map(t => Date.parse(t) || 0));
+      show(m);
+    }
+    if ($('status').textContent.startsWith('Could not load') || $('status').textContent === 'Connecting…') setStatus('');
   }
-
-  db.channel('chat')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => { if (p.new.id) show(p.new); })
-    .subscribe(s => {
-      if (s === 'SUBSCRIBED') load();
-      else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') setStatus('Connection lost, reconnecting…');
-    });
-  load();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  async function poll() {
+    if (!document.hidden) await load().catch(() => setStatus('Could not load messages: no connection'));
+    setTimeout(poll, 2500);
+  }
+  poll();
 
   async function call(fn, args) {
     const { data, error } = await db.rpc(fn, args);
@@ -262,7 +314,7 @@ async function start() {
   }
 
   async function post(body, image_path) {
-    const m = await call('send_message', { p_name: me, p_body: body, p_image: image_path, p_key: key });
+    const m = await call('send_message', { p_name: me, p_body: body, p_image: image_path, p_key: key, p_group: group, p_password: password });
     myIds.add(m.id);
     try { localStorage.setItem('chatMine', JSON.stringify([...myIds].slice(-500))); } catch {}
     // the live update may have drawn it before we knew it was ours
