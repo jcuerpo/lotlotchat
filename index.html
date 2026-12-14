@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>Link Chat</title>
+<title>Lotlot Chat</title>
 <style>
   :root{--bg:#f2f4f8;--card:#fff;--text:#182033;--muted:#6b7389;--accent:#4f46e5;--line:#dde1ea}
   @media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#1a1f31;--text:#eceefa;--muted:#99a0b8;--accent:#6d66f5;--line:#2c3248}}
@@ -14,7 +14,10 @@
   header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom-width:1px}
   h1{font-size:18px;margin:0;white-space:nowrap}
   #rename{background:var(--bg);color:var(--text);border:1px solid var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
-  #share{vertical-align:middle}
+  .msg.gone{font-style:italic;opacity:.7}
+  .actions{display:flex;gap:6px;margin-top:6px}
+  .actions[hidden]{display:none}
+  .actions button{font-size:13px;padding:4px 10px;background:var(--bg);color:var(--text)}
   button{font:inherit;border:0;border-radius:20px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer}
   button:disabled{opacity:.5}
   #list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
@@ -30,7 +33,7 @@
 </head>
 <body>
 <div id="app">
-  <header><h1>💬 Link Chat</h1><div><button id="rename" type="button" hidden></button> <button id="share" type="button">Copy link</button></div></header>
+  <header><h1>Lotlot Chat</h1><button id="rename" type="button" hidden></button></header>
   <div id="list"></div>
   <div id="status" role="status">Connecting…</div>
   <form id="form">
@@ -76,21 +79,34 @@ function start() {
     try { localStorage.setItem('chatName', n); } catch {}
     showName();
   };
-  const seen = new Set();
+  const shown = new Map(); // id -> message on screen
+  let key = '', myIds = new Set();
+  try {
+    key = localStorage.getItem('chatKey') || '';
+    myIds = new Set(JSON.parse(localStorage.getItem('chatMine') || '[]'));
+  } catch {}
+  if (!key) {
+    key = crypto.randomUUID();
+    try { localStorage.setItem('chatKey', key); } catch {}
+  }
+  const time = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const list = $('list');
 
   function show(m) {
-    if (seen.has(m.id)) return;
-    seen.add(m.id);
+    const old = shown.get(m.id);
+    const stamp = x => Date.parse(x.deleted_at || x.edited_at || x.created_at);
+    if (old && stamp(m) <= stamp(old.m)) return; // nothing newer
+    shown.set(m.id, { m });
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
-    const stick = () => { if (nearBottom || m.name === me) list.scrollTop = list.scrollHeight; };
+    const mine = myIds.has(m.id) || m.name === me;
+    const stick = () => { if (nearBottom || (!old && mine)) list.scrollTop = list.scrollHeight; };
 
     const box = document.createElement('div');
-    box.className = 'msg' + (m.name === me ? ' mine' : '');
+    box.className = 'msg' + (mine ? ' mine' : '') + (m.deleted_at ? ' gone' : '');
     box.dataset.id = m.id;
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = m.name + ' · ' + new Date(m.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    meta.textContent = m.name + ' · ' + time(m.created_at) + (m.edited_at && !m.deleted_at ? ' · edited ' + time(m.edited_at) : '');
     box.append(meta);
     if (m.image_path) {
       const url = bucket.getPublicUrl(m.image_path).data.publicUrl;
@@ -104,9 +120,40 @@ function start() {
       box.append(link);
     }
     if (m.body) box.append(document.createTextNode(m.body));
+    if (m.deleted_at) box.append(document.createTextNode('🚫 Deleted by ' + m.deleted_by + ' · ' + time(m.deleted_at)));
 
-    const next = [...list.children].find(el => Number(el.dataset.id) > m.id);
-    list.insertBefore(box, next || null);
+    // Tap your own message to show Edit / Delete
+    if (myIds.has(m.id) && !m.deleted_at) {
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.hidden = true;
+      const add = (label, run) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = label;
+        b.onclick = async e => {
+          e.stopPropagation();
+          try { await run(); setStatus(''); }
+          catch (err) { setStatus('Failed: ' + err.message); }
+        };
+        actions.append(b);
+      };
+      if (!m.image_path) add('Edit', async () => {
+        const body = (prompt('Edit message:', m.body) || '').trim().slice(0, 1000);
+        if (body && body !== m.body) show(await call('edit_message', { p_id: m.id, p_body: body, p_key: key }));
+      });
+      add('Delete', async () => {
+        if (confirm('Delete this message?')) show(await call('delete_message', { p_id: m.id, p_name: me, p_key: key }));
+      });
+      box.append(actions);
+      box.onclick = e => {
+        if (e.target.closest('a')) return;
+        actions.hidden = !actions.hidden;
+      };
+    }
+
+    const current = list.querySelector('[data-id="' + m.id + '"]');
+    if (current) current.replaceWith(box);
+    else list.insertBefore(box, [...list.children].find(el => Number(el.dataset.id) > m.id) || null);
     stick();
   }
 
@@ -119,7 +166,7 @@ function start() {
   }
 
   db.channel('chat')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => show(p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => { if (p.new.id) show(p.new); })
     .subscribe(s => {
       if (s === 'SUBSCRIBED') load();
       else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') setStatus('Connection lost, reconnecting…');
@@ -127,10 +174,19 @@ function start() {
   load();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
-  async function post(body, image_path) {
-    const { data, error } = await db.from('messages').insert({ name: me, body, image_path }).select().single();
+  async function call(fn, args) {
+    const { data, error } = await db.rpc(fn, args);
     if (error) throw error;
-    show(data);
+    return data;
+  }
+
+  async function post(body, image_path) {
+    const m = await call('send_message', { p_name: me, p_body: body, p_image: image_path, p_key: key });
+    myIds.add(m.id);
+    try { localStorage.setItem('chatMine', JSON.stringify([...myIds].slice(-500))); } catch {}
+    // the live update may have drawn it before we knew it was ours
+    shown.delete(m.id);
+    show(m);
   }
 
   $('form').onsubmit = async e => {
@@ -181,11 +237,6 @@ function start() {
   };
 }
 
-$('share').onclick = async () => {
-  try { await navigator.clipboard.writeText(location.href); $('share').textContent = 'Copied!'; }
-  catch { prompt('Copy this link:', location.href); }
-  setTimeout(() => $('share').textContent = 'Copy link', 1500);
-};
 start();
 </script>
 </body>
