@@ -24,10 +24,10 @@
   #rename{max-width:110px;overflow:hidden;text-overflow:ellipsis}
 
   #body{flex:1;display:flex;min-height:0}
-  #side{width:92px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line)}
-  @media (min-width:600px){#side{width:190px}}
+  #side{width:max-content;min-width:92px;max-width:38%;flex-shrink:0;display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line)}
+  @media (min-width:600px){#side{min-width:190px}}
   #groupList{display:flex;flex-direction:column;gap:4px}
-  #side button{width:100%;text-align:left;font-size:14px;border-radius:10px;padding:8px;background:none;color:var(--text);overflow-wrap:anywhere}
+  #side button{width:100%;text-align:left;font-size:14px;border-radius:10px;padding:8px;background:none;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
   #side button.active{background:var(--accent);color:#fff}
   #side #newGroupButton{border:1px dashed var(--line);color:var(--accent);text-align:center}
   #chat{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -49,6 +49,8 @@
   .card{margin:auto;width:100%;max-width:340px;background:var(--card);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
   .card form{display:flex;flex-direction:column;gap:12px}
   .plain{background:none;color:var(--accent)}
+  #leave{background:none;color:#e5484d;padding:0;font-size:13px}
+  .hint{font-size:13px;color:var(--muted);margin:0}
   .error{color:#e5484d;font-size:14px;margin:0}
   dialog{border:0;padding:0;background:none;color:inherit;width:min(340px,92vw)}
   dialog::backdrop{background:rgba(0,0,0,.5)}
@@ -60,8 +62,9 @@
     <h1>Lotlot Chat</h1>
     <form id="guestForm">
       <input id="guestName" maxlength="30" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
-      <select id="group" aria-label="Group"></select>
+      <input id="group" maxlength="40" placeholder="Group name" aria-label="Group name" autocomplete="off">
       <input id="groupPassword" type="password" placeholder="Group password" aria-label="Group password" autocomplete="off">
+      <p id="savedHint" class="hint" hidden>Leave the group fields blank to open your saved groups.</p>
       <button id="enter">Enter as Guest</button>
     </form>
     <button id="showAdmin" class="plain" type="button">Admin login</button>
@@ -76,7 +79,7 @@
 
 <dialog id="groupDialog">
   <div class="card">
-    <b>New group or new password</b>
+    <b id="dialogTitle">New group or new password</b>
     <form id="groupForm">
       <input id="newGroup" maxlength="40" placeholder="Group name" aria-label="Group name" autocomplete="off" required>
       <input id="newPassword" minlength="4" placeholder="Group password" aria-label="Group password" autocomplete="off" required>
@@ -89,7 +92,7 @@
 
 <div id="app">
   <header>
-    <div class="title"><h1>Lotlot Chat</h1><div id="groupTitle"></div></div>
+    <div class="title"><h1>Lotlot Chat</h1><div id="groupTitle"></div><button id="leave" type="button" hidden>Leave group</button></div>
     <div class="top"><button id="rename" type="button" hidden></button><button id="logout" type="button" hidden>Log out</button></div>
   </header>
   <div id="body">
@@ -125,6 +128,22 @@ async function call(db, fn, args) {
   return data;
 }
 
+// Groups a guest has unlocked, remembered on this device
+function savedGroups() {
+  try { return JSON.parse(read('chatJoined') || '[]'); } catch { return []; }
+}
+
+// Check a typed group name and password
+async function unlock(db, typed, password) {
+  const [g] = await call(db, 'find_group', { p_name: typed });
+  const check = g && await db.rpc('get_messages', { p_group: g.id, p_password: password, p_since: new Date().toISOString() });
+  if (!g || check.error?.message === 'Wrong group password') throw new Error('Wrong group name or password');
+  if (check.error) throw check.error;
+  const joined = [...savedGroups().filter(x => x.id !== g.id), { id: g.id, name: g.name, password }];
+  write('chatJoined', JSON.stringify(joined));
+  return g;
+}
+
 // Home screen: resolves once someone is in, as a guest or as the admin
 async function home(db) {
   const { data } = await db.auth.getSession();
@@ -132,16 +151,12 @@ async function home(db) {
     if ((await db.rpc('is_admin')).data === true) return { admin: true };
     await db.auth.signOut();
   }
+  // a guest who did not log out goes straight back in
+  if (read('chatGuestIn') && savedGroups().length) return { admin: false, name: read('chatName') || 'Guest' };
   const error = t => $('homeError').textContent = t;
+  $('savedHint').hidden = !savedGroups().length;
   $('guestName').value = read('chatName');
   $('home').hidden = false;
-
-  try {
-    const groups = await call(db, 'list_groups');
-    $('group').replaceChildren(new Option(groups.length ? 'Choose a group' : 'No groups yet', ''),
-      ...groups.map(g => new Option(g.name, g.id)));
-    if (groups.some(g => String(g.id) === read('chatGroup'))) $('group').value = read('chatGroup');
-  } catch (err) { error('Could not load groups: ' + err.message); }
 
   return new Promise(resolve => {
     const done = session => { $('home').hidden = true; resolve(session); };
@@ -149,16 +164,20 @@ async function home(db) {
     $('guestForm').onsubmit = async e => {
       e.preventDefault();
       error('');
-      const group = Number($('group').value);
+      const typed = $('group').value.trim();
       const password = $('groupPassword').value;
-      if (!group) return error('Choose a group first.');
-      $('enter').disabled = true;
-      const check = await db.rpc('get_messages', { p_group: group, p_password: password, p_since: new Date().toISOString() });
-      $('enter').disabled = false;
-      if (check.error) return error(check.error.message);
+      let group = null;
+      if (typed || password || !savedGroups().length) {
+        if (!typed || !password) return error('Type the group name and password.');
+        $('enter').disabled = true;
+        try { group = (await unlock(db, typed, password)).id; }
+        catch (err) { return error(err.message); }
+        finally { $('enter').disabled = false; }
+      }
       const name = $('guestName').value.trim().slice(0, 30) || 'Guest' + Math.floor(Math.random() * 1000);
       write('chatName', name);
-      done({ admin: false, name, group, password });
+      write('chatGuestIn', '1');
+      done({ admin: false, name, group });
     };
 
     $('showAdmin').onclick = () => $('adminForm').hidden = !$('adminForm').hidden;
@@ -197,8 +216,6 @@ async function start() {
   if (!key) { key = crypto.randomUUID(); write('chatKey', key); }
 
   const list = $('list');
-  const unlocked = new Map(); // group id -> password entered on this visit
-  if (!admin) unlocked.set(session.group, session.password);
   let groups = [];
   let view = null; // the group on screen
 
@@ -282,7 +299,9 @@ async function start() {
     const since = new Date(Math.max(0, v.newest - 15000)).toISOString(); // small overlap so nothing is missed
     const { data, error } = await db.rpc('get_messages', { p_group: v.id, p_password: v.password, p_since: since });
     if (v !== view) return; // switched groups while waiting
-    if (error) return setStatus('Could not load messages: ' + error.message);
+    if (error) return setStatus(!admin && error.message === 'Wrong group password'
+      ? 'The password changed. Tap + Join and enter the new one.'
+      : 'Could not load messages: ' + error.message);
     for (const m of data.reverse()) {
       v.newest = Math.max(v.newest, ...[m.created_at, m.edited_at, m.deleted_at].map(t => Date.parse(t) || 0));
       show(m);
@@ -296,24 +315,19 @@ async function start() {
       const active = view && view.id === g.id;
       b.type = 'button';
       b.className = active ? 'active' : '';
-      b.textContent = (admin || unlocked.has(g.id) ? '# ' : '🔒 ') + g.name;
+      b.textContent = g.name;
+      b.title = g.name;
       b.onclick = () => openGroup(g);
       return b;
     }));
     const current = view && groups.find(g => g.id === view.id);
     $('groupTitle').textContent = current ? current.name : '';
+    $('leave').hidden = admin || !current;
   }
 
   async function openGroup(g) {
     if (view && view.id === g.id) return;
-    let password = admin ? '' : unlocked.get(g.id);
-    if (password === undefined) {
-      password = prompt('Password for ' + g.name + ':');
-      if (password === null) return;
-      const check = await db.rpc('get_messages', { p_group: g.id, p_password: password, p_since: new Date().toISOString() });
-      if (check.error) return setStatus(check.error.message);
-      unlocked.set(g.id, password);
-    }
+    const password = admin ? '' : g.password;
     view = { id: g.id, password, shown: new Map(), newest: 0 };
     write('chatGroup', g.id);
     list.replaceChildren();
@@ -324,8 +338,16 @@ async function start() {
     await load();
   }
 
+  function showEmpty() {
+    view = null;
+    list.replaceChildren();
+    $('form').hidden = true;
+    setStatus(admin ? 'Tap + Group to create your first group.' : 'Tap + Join to add a group.');
+    drawGroups();
+  }
+
   async function refreshGroups() {
-    groups = await call(db, 'list_groups');
+    groups = admin ? await call(db, 'list_groups') : savedGroups();
     drawGroups();
   }
 
@@ -397,38 +419,55 @@ async function start() {
   };
   $('logout').onclick = async () => {
     if (admin) await db.auth.signOut();
+    else write('chatGuestIn', '');
     location.reload();
   };
 
-  if (admin) {
-    $('newGroupButton').hidden = false;
-    $('newGroupButton').onclick = () => {
-      $('groupForm').reset();
-      $('groupError').textContent = '';
-      $('groupDialog').showModal();
-    };
-    $('cancel').onclick = () => $('groupDialog').close();
-    $('groupForm').onsubmit = async e => {
-      e.preventDefault();
-      $('save').disabled = true;
-      try {
-        const id = await call(db, 'save_group', { p_name: $('newGroup').value.trim(), p_password: $('newPassword').value });
-        $('groupDialog').close();
-        await refreshGroups();
-        const g = groups.find(x => x.id === id);
-        if (g) await openGroup(g);
-      } catch (err) { $('groupError').textContent = err.message; }
-      $('save').disabled = false;
-    };
-  }
+  // Admin creates groups with this button; guests join them
+  $('newGroupButton').hidden = false;
+  $('newGroupButton').textContent = admin ? '+ Group' : '+ Join';
+  $('dialogTitle').textContent = admin ? 'New group or new password' : 'Join a group';
+  $('save').textContent = admin ? 'Save group' : 'Join';
+  $('newGroupButton').onclick = () => {
+    $('groupForm').reset();
+    $('groupError').textContent = '';
+    $('groupDialog').showModal();
+  };
+  $('cancel').onclick = () => $('groupDialog').close();
+  $('groupForm').onsubmit = async e => {
+    e.preventDefault();
+    $('save').disabled = true;
+    $('groupError').textContent = '';
+    try {
+      const typed = $('newGroup').value.trim(), password = $('newPassword').value;
+      const id = admin
+        ? await call(db, 'save_group', { p_name: typed, p_password: password })
+        : (await unlock(db, typed, password)).id;
+      $('groupDialog').close();
+      await refreshGroups();
+      const g = groups.find(x => x.id === id);
+      view = null; // reload, in case the password changed
+      if (g) await openGroup(g);
+    } catch (err) { $('groupError').textContent = err.message; }
+    $('save').disabled = false;
+  };
+
+  $('leave').onclick = async () => {
+    const g = groups.find(x => view && x.id === view.id);
+    if (!g || !confirm('Leave ' + g.name + '?')) return;
+    write('chatJoined', JSON.stringify(savedGroups().filter(x => x.id !== g.id)));
+    await refreshGroups();
+    if (groups.length) { view = null; await openGroup(groups[0]); }
+    else showEmpty();
+  };
 
   $('form').hidden = true;
   try {
     await refreshGroups();
-    const wanted = admin ? Number(read('chatGroup')) : session.group;
-    const first = groups.find(g => g.id === wanted) || (admin ? groups[0] : null);
+    const wanted = session.group || Number(read('chatGroup'));
+    const first = groups.find(g => g.id === wanted) || groups[0];
     if (first) await openGroup(first);
-    else setStatus(admin ? 'Tap + Group to create your first group.' : 'Choose a group on the left.');
+    else showEmpty();
   } catch (err) { setStatus('Could not load groups: ' + err.message); }
 
   let ticks = 0;
@@ -436,7 +475,7 @@ async function start() {
     if (!document.hidden) {
       try {
         await load();
-        if (++ticks % 8 === 0) await refreshGroups(); // pick up new groups
+        if (admin && ++ticks % 8 === 0) await refreshGroups(); // pick up new groups
       } catch { setStatus('Could not load messages: no connection'); }
     }
     setTimeout(poll, 2500);
